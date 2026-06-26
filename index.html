@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Amos Kahiko | Backend Engineer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --neon-cyan: #00f5ff;
+            --neon-magenta: #ff00ff;
+            --neon-purple: #b829dd;
+            --neon-yellow: #f5ff00;
+            --dark-bg: #0a0a0f;
+            --darker-bg: #050508;
+        }
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: var(--dark-bg);
+            color: #e0e0e0;
+            overflow-x: hidden;
+            cursor: crosshair;
+        }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--darker-bg); }
+        ::-webkit-scrollbar-thumb { background: var(--neon-cyan); border-radius: 3px; }
+        #three-canvas {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%; z-index: -1;
+        }
+        .scanline {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none; z-index: 9999;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.03) 0px, rgba(0,0,0,0.03) 1px, transparent 1px, transparent 2px);
+        }
+        nav {
+            position: fixed; top: 0; width: 100%;
+            padding: 20px 50px;
+            display: flex; justify-content: space-between; align-items: center;
+            z-index: 1000;
+            background: rgba(10,10,15,0.85);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(0,245,255,0.2);
+        }
+        .logo {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.5rem; font-weight: 900;
+            color: var(--neon-cyan);
+            text-shadow: 0 0 10px var(--neon-cyan), 0 0 20px var(--neon-cyan);
+            letter-spacing: 3px;
+        }
+        .nav-links { display: flex; gap: 30px; list-style: none; }
+        .nav-links a {
+            color: #888; text-decoration: none;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem; transition: all 0.3s;
+            position: relative; text-transform: uppercase;
+        }
+        .nav-links a:hover { color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan); }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: -5px; left: 0;
+            width: 0; height: 1px;
+            background: var(--neon-cyan); transition: width 0.3s;
+            box-shadow: 0 0 5px var(--neon-cyan);
+        }
+        .nav-links a:hover::after { width: 100%; }
+        .hero {
+            min-height: 100vh;
+            display: flex; align-items: center; justify-content: center;
+            padding: 100px 50px;
+        }
+        .hero-content {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 60px; max-width: 1400px; width: 100%; align-items: center;
+        }
+        .hero-subtitle {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--neon-magenta); font-size: 1rem;
+            letter-spacing: 4px; text-transform: uppercase;
+            margin-bottom: 15px; text-shadow: 0 0 10px var(--neon-magenta);
+        }
+        .hero-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 4rem; font-weight: 900; line-height: 1.1;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple), var(--neon-magenta));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: glow 3s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { filter: drop-shadow(0 0 5px var(--neon-cyan)); }
+            to { filter: drop-shadow(0 0 20px var(--neon-magenta)); }
+        }
+        .hero-description { font-size: 1.2rem; color: #aaa; margin-bottom: 30px; line-height: 1.6; }
+        .hero-buttons { display: flex; gap: 20px; }
+        .btn {
+            padding: 15px 35px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.9rem; text-transform: uppercase;
+            letter-spacing: 2px; text-decoration: none;
+            border: none; cursor: pointer; transition: all 0.3s;
+            position: relative; overflow: hidden;
+        }
+        .btn-primary {
+            background: transparent; color: var(--neon-cyan);
+            border: 1px solid var(--neon-cyan);
+            box-shadow: 0 0 15px rgba(0,245,255,0.3), inset 0 0 15px rgba(0,245,255,0.1);
+        }
+        .btn-primary:hover {
+            background: var(--neon-cyan); color: var(--dark-bg);
+            box-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.5);
+        }
+        .btn-secondary {
+            background: transparent; color: var(--neon-magenta);
+            border: 1px solid var(--neon-magenta);
+            box-shadow: 0 0 15px rgba(255,0,255,0.3), inset 0 0 15px rgba(255,0,255,0.1);
+        }
+        .btn-secondary:hover {
+            background: var(--neon-magenta); color: var(--dark-bg);
+            box-shadow: 0 0 30px var(--neon-magenta), 0 0 60px rgba(255,0,255,0.5);
+        }
+        .hero-image { position: relative; display: flex; justify-content: center; align-items: center; }
+        .profile-frame {
+            position: relative; width: 350px; height: 350px;
+            border-radius: 50%; overflow: hidden;
+            border: 2px solid var(--neon-cyan);
+            box-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.3), inset 0 0 30px rgba(0,245,255,0.1);
+            animation: rotate-border 10s linear infinite;
+        }
+        @keyframes rotate-border {
+            0% { box-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.3); }
+            50% { box-shadow: 0 0 30px var(--neon-magenta), 0 0 60px rgba(255,0,255,0.3); }
+            100% { box-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.3); }
+        }
+        .profile-frame img { width: 100%; height: 100%; object-fit: cover; filter: contrast(1.1) saturate(1.2); }
+        .profile-frame::before {
+            content: ''; position: absolute;
+            top: -2px; left: -2px; right: -2px; bottom: -2px;
+            border-radius: 50%;
+            background: conic-gradient(var(--neon-cyan), var(--neon-magenta), var(--neon-purple), var(--neon-cyan));
+            z-index: -1; animation: spin 4s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .stats {
+            padding: 80px 50px;
+            background: rgba(5,5,8,0.9);
+            border-top: 1px solid rgba(0,245,255,0.1);
+            border-bottom: 1px solid rgba(0,245,255,0.1);
+        }
+        .stats-header { text-align: center; margin-bottom: 50px; }
+        .stats-header h2 {
+            font-family: 'Orbitron', monospace; font-size: 2rem;
+            color: var(--neon-cyan); text-shadow: 0 0 10px var(--neon-cyan);
+        }
+        .stats-header p { color: #888; margin-top: 10px; }
+        .stats-grid {
+            display: grid; grid-template-columns: repeat(4,1fr);
+            gap: 30px; max-width: 1200px; margin: 0 auto;
+        }
+        .stat-card {
+            text-align: center; padding: 30px;
+            background: rgba(0,245,255,0.02);
+            border: 1px solid rgba(0,245,255,0.2);
+            position: relative; overflow: hidden; transition: all 0.3s;
+        }
+        .stat-card:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0,245,255,0.2);
+            transform: translateY(-5px);
+        }
+        .stat-card::before {
+            content: ''; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 1px;
+            background: linear-gradient(90deg, transparent, var(--neon-cyan), transparent);
+            animation: scan 3s linear infinite;
+        }
+        @keyframes scan { to { left: 100%; } }
+        .stat-number {
+            font-family: 'Orbitron', monospace; font-size: 2.5rem; font-weight: 900;
+            color: var(--neon-cyan); text-shadow: 0 0 15px var(--neon-cyan);
+        }
+        .stat-label {
+            font-family: 'Share Tech Mono', monospace;
+            color: #888; margin-top: 10px;
+            font-size: 0.85rem; text-transform: uppercase; letter-spacing: 2px;
+        }
+        section { padding: 100px 50px; max-width: 1400px; margin: 0 auto; }
+        .section-header { text-align: center; margin-bottom: 60px; }
+        .section-tag {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--neon-magenta); font-size: 0.85rem;
+            letter-spacing: 4px; text-transform: uppercase;
+            text-shadow: 0 0 10px var(--neon-magenta);
+        }
+        .section-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.5rem; font-weight: 700; margin-top: 10px;
+            background: linear-gradient(135deg, #fff, var(--neon-cyan));
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .about-content { display: grid; grid-template-columns: 2fr 1fr; gap: 60px; align-items: start; }
+        .about-text { font-size: 1.1rem; line-height: 1.8; color: #bbb; }
+        .about-text p { margin-bottom: 20px; }
+        .about-highlight {
+            padding: 30px;
+            background: rgba(184,41,221,0.05);
+            border: 1px solid rgba(184,41,221,0.3);
+            border-left: 3px solid var(--neon-purple);
+        }
+        .about-highlight h3 {
+            font-family: 'Orbitron', monospace;
+            color: var(--neon-purple); margin-bottom: 15px; font-size: 1.2rem;
+        }
+        .about-highlight ul { list-style: none; padding: 0; }
+        .about-highlight li { padding: 8px 0; color: #aaa; position: relative; padding-left: 20px; }
+        .about-highlight li::before { content: '▹'; position: absolute; left: 0; color: var(--neon-purple); }
+        .projects-grid { display: grid; grid-template-columns: repeat(2,1fr); gap: 40px; }
+        .project-card {
+            background: rgba(0,245,255,0.02);
+            border: 1px solid rgba(0,245,255,0.15);
+            padding: 40px; position: relative; overflow: hidden; transition: all 0.4s;
+        }
+        .project-card:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 30px rgba(0,245,255,0.15);
+            transform: translateY(-5px);
+        }
+        .project-card::before {
+            content: ''; position: absolute; top: 0; left: 0;
+            width: 100%; height: 2px;
+            background: linear-gradient(90deg, var(--neon-cyan), var(--neon-magenta));
+        }
+        .project-card h3 {
+            font-family: 'Orbitron', monospace; font-size: 1.5rem;
+            color: var(--neon-cyan); margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(0,245,255,0.5);
+        }
+        .project-card p { color: #aaa; line-height: 1.7; margin-bottom: 20px; }
+        .project-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+        .tag {
+            padding: 5px 12px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.75rem;
+            border: 1px solid rgba(0,245,255,0.3);
+            color: var(--neon-cyan); text-transform: uppercase;
+        }
+        .skills-container { display: grid; grid-template-columns: repeat(3,1fr); gap: 30px; }
+        .skill-category {
+            padding: 30px;
+            background: rgba(0,245,255,0.02);
+            border: 1px solid rgba(0,245,255,0.15);
+            transition: all 0.3s;
+        }
+        .skill-category:hover {
+            border-color: var(--neon-magenta);
+            box-shadow: 0 0 20px rgba(255,0,255,0.1);
+        }
+        .skill-category h3 {
+            font-family: 'Orbitron', monospace; font-size: 1rem;
+            color: var(--neon-magenta); margin-bottom: 20px;
+            text-shadow: 0 0 10px rgba(255,0,255,0.5); letter-spacing: 2px;
+        }
+        .skill-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .skill-item {
+            padding: 8px 15px;
+            background: rgba(0,245,255,0.05);
+            border: 1px solid rgba(0,245,255,0.2);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 0.8rem; color: #ccc; transition: all 0.3s;
+        }
+        .skill-item:hover {
+            border-color: var(--neon-cyan); color: var(--neon-cyan);
+            box-shadow: 0 0 10px rgba(0,245,255,0.3); transform: scale(1.05);
+        }
+        .focus-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 30px; }
+        .focus-card {
+            padding: 35px;
+            background: rgba(184,41,221,0.03);
+            border: 1px solid rgba(184,41,221,0.2);
+            position: relative; transition: all 0.3s;
+        }
+        .focus-card:hover {
+            border-color: var(--neon-purple);
+            box-shadow: 0 0 25px rgba(184,41,221,0.15);
+            transform: translateY(-5px);
+        }
+        .focus-icon { font-size: 2rem; margin-bottom: 15px; }
+        .focus-card h3 {
+            font-family: 'Orbitron', monospace; font-size: 1.1rem;
+            color: var(--neon-purple); margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(184,41,221,0.5);
+        }
+        .focus-card p { color: #aaa; line-height: 1.6; }
+        .contact {
+            text-align: center; padding: 100px 50px;
+            background: rgba(5,5,8,0.9);
+            border-top: 1px solid rgba(0,245,255,0.1);
+        }
+        .contact-grid {
+            display: grid; grid-template-columns: repeat(3,1fr);
+            gap: 30px; max-width: 900px; margin: 50px auto 0;
+        }
+        .contact-card {
+            padding: 30px;
+            background: rgba(0,245,255,0.02);
+            border: 1px solid rgba(0,245,255,0.2);
+            transition: all 0.3s; text-decoration: none; display: block;
+        }
+        .contact-card:hover {
+            border-color: var(--neon-cyan);
+            box-shadow: 0 0 20px rgba(0,245,255,0.2);
+            transform: translateY(-5px);
+        }
+        .contact-card h4 {
+            font-family: 'Orbitron', monospace;
+            color: var(--neon-cyan); margin-bottom: 10px;
+            font-size: 0.9rem; letter-spacing: 2px;
+        }
+        .contact-card p { color: #aaa; font-family: 'Share Tech Mono', monospace; font-size: 0.85rem; }
+        footer {
+            text-align: center; padding: 30px;
+            border-top: 1px solid rgba(0,245,255,0.1);
+            font-family: 'Share Tech Mono', monospace;
+            color: #555; font-size: 0.8rem;
+        }
+        .glitch { position: relative; }
+        .glitch::before, .glitch::after {
+            content: attr(data-text); position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+        }
+        .glitch::before {
+            animation: glitch-1 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+            -webkit-text-fill-color: var(--neon-cyan);
+        }
+        .glitch::after {
+            animation: glitch-2 2s infinite linear alternate-reverse;
+            clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+            -webkit-text-fill-color: var(--neon-magenta);
+        }
+        @keyframes glitch-1 {
+            0% { transform: translateX(0); } 20% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); } 60% { transform: translateX(-1px); }
+            80% { transform: translateX(1px); } 100% { transform: translateX(0); }
+        }
+        @keyframes glitch-2 {
+            0% { transform: translateX(0); } 20% { transform: translateX(2px); }
+            40% { transform: translateX(-2px); } 60% { transform: translateX(1px); }
+            80% { transform: translateX(-1px); } 100% { transform: translateX(0); }
+        }
+        @media (max-width: 1024px) {
+            .hero-content { grid-template-columns: 1fr; text-align: center; }
+            .hero-image { order: -1; }
+            .stats-grid { grid-template-columns: repeat(2,1fr); }
+            .projects-grid { grid-template-columns: 1fr; }
+            .skills-container { grid-template-columns: repeat(2,1fr); }
+            .focus-grid { grid-template-columns: 1fr; }
+            .about-content { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 768px) {
+            nav { padding: 15px 20px; }
+            .nav-links { display: none; }
+            .hero { padding: 100px 20px; }
+            .hero-title { font-size: 2.5rem; }
+            section { padding: 60px 20px; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .skills-container { grid-template-columns: 1fr; }
+            .contact-grid { grid-template-columns: 1fr; }
+            .profile-frame { width: 250px; height: 250px; }
+        }
+        .loader {
+            position: fixed; top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: var(--dark-bg);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 99999; transition: opacity 0.5s, visibility 0.5s;
+        }
+        .loader.hidden { opacity: 0; visibility: hidden; }
+        .loader-text {
+            font-family: 'Share Tech Mono', monospace;
+            color: var(--neon-cyan); font-size: 1.2rem;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 50% { opacity: 0.3; } }
+        .particle {
+            position: fixed; width: 2px; height: 2px;
+            background: var(--neon-cyan); border-radius: 50%;
+            pointer-events: none;
+            animation: float-up 8s linear infinite; opacity: 0;
+        }
+        @keyframes float-up {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            10% { opacity: 1; } 90% { opacity: 1; }
+            100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="loader" id="loader"><span class="loader-text">INITIALIZING SYSTEM...</span></div>
+    <div class="scanline"></div>
+    <canvas id="three-canvas"></canvas>
+
+    <nav>
+        <div class="logo">A.K</div>
+        <ul class="nav-links">
+            <li><a href="#about">About</a></li>
+            <li><a href="#projects">Projects</a></li>
+            <li><a href="#skills">Skills</a></li>
+            <li><a href="#focus">Focus</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+    </nav>
+
+    <section class="hero">
+        <div class="hero-content">
+            <div class="hero-text">
+                <p class="hero-subtitle">// Backend Engineer</p>
+                <h1 class="hero-title glitch" data-text="Amos Kahiko">Amos Kahiko</h1>
+                <p class="hero-description">Building robust APIs, intelligent systems & developer-first platforms.</p>
+                <div class="hero-buttons">
+                    <a href="#projects" class="btn btn-primary">Explore Work</a>
+                    <a href="#contact" class="btn btn-secondary">Connect</a>
+                </div>
+            </div>
+            <div class="hero-image">
+                <div class="profile-frame">
+                    <img src="https://i.imgur.com/EvHWDg3.jpg" alt="Amos Kahiko - professional portrait">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="stats">
+        <div class="stats-header">
+            <h2>Satisfied Clients</h2>
+            <p>Trusted by innovators and businesses worldwide</p>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-number">15+</div><div class="stat-label">Active Clients</div></div>
+            <div class="stat-card"><div class="stat-number">98%</div><div class="stat-label">Satisfaction Rate</div></div>
+            <div class="stat-card"><div class="stat-number">24/7</div><div class="stat-label">Support Excellence</div></div>
+            <div class="stat-card"><div class="stat-number">12+</div><div class="stat-label">Enterprise Deployments</div></div>
+        </div>
+    </div>
+
+    <section id="about">
+        <div class="section-header">
+            <p class="section-tag">// About Me</p>
+            <h2 class="section-title">Delivering clean, scalable backend solutions</h2>
+        </div>
+        <div class="about-content">
+            <div class="about-text">
+                <p>I'm a backend-focused engineer with a passion for architecting robust APIs, intelligent automation, and data-driven tools. Currently leading development for <strong style="color: var(--neon-cyan);">Journex</strong> — an AI-powered journaling ecosystem integrating WhatsApp, sentiment analysis, and habit analytics.</p>
+                <p>I thrive on FastAPI, third-party API orchestration, and designing modular systems that prioritize performance and developer experience. Beyond code, I believe in building tools that genuinely improve how people reflect, trade, and grow.</p>
+            </div>
+            <div class="about-highlight">
+                <h3>Core Focus</h3>
+                <ul>
+                    <li>API Architecture & Design</li>
+                    <li>AI/ML Integration</li>
+                    <li>Third-party API Orchestration</li>
+                    <li>Performance Optimization</li>
+                    <li>Modular System Design</li>
+                    <li>Developer Experience</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section id="projects">
+        <div class="section-header">
+            <p class="section-tag">// Featured Projects</p>
+            <h2 class="section-title">Crafting meaningful digital experiences</h2>
+        </div>
+        <div class="projects-grid">
+            <div class="project-card">
+                <h3>Journex</h3>
+                <p>AI-powered journaling platform with voice/WhatsApp entries, sentiment analysis, mood trends, and intelligent habit insights. Seamless cross-platform journaling meets machine learning.</p>
+                <div class="project-tags">
+                    <span class="tag">FastAPI</span><span class="tag">WhatsApp API</span>
+                    <span class="tag">Python</span><span class="tag">OpenAI</span>
+                </div>
+            </div>
+            <div class="project-card">
+                <h3>TradeSync</h3>
+                <p>Real-time trading journal for forex & crypto traders. Auto-sync with MetaTrader 5, performance analytics, risk metrics, and strategy backtesting engine.</p>
+                <div class="project-tags">
+                    <span class="tag">FastAPI</span><span class="tag">MT5 API</span>
+                    <span class="tag">PostgreSQL</span><span class="tag">Redis</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="skills">
+        <div class="section-header">
+            <p class="section-tag">// Technical Arsenal</p>
+            <h2 class="section-title">Core competencies, monitoring, forensics & modern web development</h2>
+        </div>
+        <div class="skills-container">
+            <div class="skill-category"><h3>Languages & Core</h3><div class="skill-list"><span class="skill-item">Python</span><span class="skill-item">JavaScript</span><span class="skill-item">SQL</span></div></div>
+            <div class="skill-category"><h3>Backend & DB</h3><div class="skill-list"><span class="skill-item">FastAPI</span><span class="skill-item">PostgreSQL</span><span class="skill-item">SQLite</span><span class="skill-item">Redis</span></div></div>
+            <div class="skill-category"><h3>Telemetry & Monitoring</h3><div class="skill-list"><span class="skill-item">Prometheus</span><span class="skill-item">Grafana</span><span class="skill-item">OpenTelemetry</span><span class="skill-item">Sentry</span></div></div>
+            <div class="skill-category"><h3>Digital Forensics</h3><div class="skill-list"><span class="skill-item">Memory Analysis</span><span class="skill-item">Disk Forensics</span><span class="skill-item">Network Analysis</span><span class="skill-item">Artifact Extraction</span></div></div>
+            <div class="skill-category"><h3>Web Development</h3><div class="skill-list"><span class="skill-item">React.js</span><span class="skill-item">HTML5/CSS3</span><span class="skill-item">Tailwind</span><span class="skill-item">REST/GraphQL</span></div></div>
+            <div class="skill-category"><h3>DevOps & Tools</h3><div class="skill-list"><span class="skill-item">Linux</span><span class="skill-item">Docker</span><span class="skill-item">Git</span></div></div>
+        </div>
+    </section>
+
+    <section id="focus">
+        <div class="section-header">
+            <p class="section-tag">// Current Focus</p>
+            <h2 class="section-title">Shaping the next generation of intelligent tools</h2>
+        </div>
+        <div class="focus-grid">
+            <div class="focus-card"><div class="focus-icon">🧠</div><h3>AI Insights Engine</h3><p>LLM-powered pattern detection, smart prompts, and personalized coaching based on journal history.</p></div>
+            <div class="focus-card"><div class="focus-icon">🎙️</div><h3>Voice & Multilingual</h3><p>WhatsApp voice note transcription, Google Translate integration for global user base.</p></div>
+            <div class="focus-card"><div class="focus-icon">📊</div><h3>Analytics Dashboard</h3><p>Visual mood timelines, habit correlation heatmaps, and exportable reports.</p></div>
+        </div>
+    </section>
+
+    <section class="contact" id="contact">
+        <div class="section-header">
+            <p class="section-tag">// Let's Connect</p>
+            <h2 class="section-title">Open for collaborations, freelance or technical conversations</h2>
+        </div>
+        <div class="contact-grid">
+            <a href="mailto:xajiamos@gmail.com" class="contact-card"><h4>📧 Email</h4><p>xajiamos@gmail.com</p></a>
+            <a href="https://github.com/Kahiko01" target="_blank" class="contact-card"><h4>💻 GitHub</h4><p>@Kahiko01</p></a>
+            <a href="https://wa.me/254740251344" target="_blank" class="contact-card"><h4>📱 WhatsApp</h4><p>+254 740 251 344</p></a>
+        </div>
+    </section>
+
+    <footer><p>&copy; 2026 Amos Kahiko. All systems operational. Built with ⚡ and caffeine.</p></footer>
+    <div id="particles"></div>
+
+    <script>
+        window.addEventListener('load', () => {
+            setTimeout(() => { document.getElementById('loader').classList.add('hidden'); }, 1500);
+        });
+
+        const canvas = document.getElementById('three-canvas');
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+        const particlesGeometry = new THREE.BufferGeometry();
+        const particlesCount = 3000;
+        const posArray = new Float32Array(particlesCount * 3);
+        const colorArray = new Float32Array(particlesCount * 3);
+        for(let i = 0; i < particlesCount * 3; i++) {
+            posArray[i] = (Math.random() - 0.5) * 50;
+            if(i % 3 === 0) colorArray[i] = 0;
+            if(i % 3 === 1) colorArray[i] = Math.random() * 0.5 + 0.5;
+            if(i % 3 === 2) colorArray[i] = Math.random() * 0.5 + 0.5;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+        const particlesMaterial = new THREE.PointsMaterial({
+            size: 0.02, vertexColors: true, transparent: true,
+            opacity: 0.8, blending: THREE.AdditiveBlending
+        });
+        const particlesMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+        scene.add(particlesMesh);
+
+        const geometries = [];
+        const ico = new THREE.IcosahedronGeometry(2, 1);
+        const icoMat = new THREE.MeshBasicMaterial({ color: 0x00f5ff, wireframe: true, transparent: true, opacity: 0.3 });
+        const icoMesh = new THREE.Mesh(ico, icoMat);
+        icoMesh.position.set(-8, 3, -10);
+        scene.add(icoMesh); geometries.push(icoMesh);
+
+        const torus = new THREE.TorusGeometry(1.5, 0.3, 16, 50);
+        const torusMat = new THREE.MeshBasicMaterial({ color: 0xff00ff, wireframe: true, transparent: true, opacity: 0.25 });
+        const torusMesh = new THREE.Mesh(torus, torusMat);
+        torusMesh.position.set(8, -2, -8);
+        scene.add(torusMesh); geometries.push(torusMesh);
+
+        const octa = new THREE.OctahedronGeometry(1.5, 0);
+        const octaMat = new THREE.MeshBasicMaterial({ color: 0xb829dd, wireframe: true, transparent: true, opacity: 0.3 });
+        const octaMesh = new THREE.Mesh(octa, octaMat);
+        octaMesh.position.set(0, -5, -12);
+        scene.add(octaMesh); geometries.push(octaMesh);
+
+        const gridHelper = new THREE.GridHelper(50, 50, 0x00f5ff, 0x00f5ff);
+        gridHelper.position.y = -8;
+        gridHelper.material.transparent = true;
+        gridHelper.material.opacity = 0.1;
+        scene.add(gridHelper);
+
+        camera.position.z = 10;
+        let mouseX = 0, mouseY = 0;
+        document.addEventListener('mousemove', (event) => {
+            mouseX = (event.clientX / window.innerWidth) * 2 - 1;
+            mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            particlesMesh.rotation.y += 0.0005;
+            particlesMesh.rotation.x += 0.0002;
+            geometries.forEach((geo, i) => {
+                geo.rotation.x += 0.002 + i * 0.001;
+                geo.rotation.y += 0.003 + i * 0.001;
+            });
+            camera.position.x += (mouseX * 2 - camera.position.x) * 0.02;
+            camera.position.y += (mouseY * 2 - camera.position.y) * 0.02;
+            camera.lookAt(scene.position);
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        const particlesContainer = document.getElementById('particles');
+        for(let i = 0; i < 20; i++) {
+            const particle = document.createElement('div');
+            particle.classList.add('particle');
+            particle.style.left = Math.random() * 100 + 'vw';
+            particle.style.animationDelay = Math.random() * 8 + 's';
+            particle.style.animationDuration = (Math.random() * 5 + 5) + 's';
+            particlesContainer.appendChild(particle);
+        }
+
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if(target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+        });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+
+        document.querySelectorAll('.stat-card, .project-card, .skill-category, .focus-card, .contact-card').forEach(el => {
+            el.style.opacity = '0';
+            el.style.transform = 'translateY(30px)';
+            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(el);
+        });
+
+        const loaderText = document.querySelector('.loader-text');
+        const texts = ['INITIALIZING SYSTEM...', 'LOADING MODULES...', 'CONNECTING TO NETWORK...', 'READY.'];
+        let textIndex = 0;
+        const typeInterval = setInterval(() => {
+            textIndex++;
+            if(textIndex < texts.length) loaderText.textContent = texts[textIndex];
+            else clearInterval(typeInterval);
+        }, 400);
+    </script>
+</body>
+</html>
